@@ -41,6 +41,14 @@ cat > "$FAKE_BIN/gh" <<'EOF'
 set -Eeuo pipefail
 printf 'gh %s\n' "$*" >> "$FAKE_GH_LOG"
 case "${1:-}:${2:-}" in
+    api:*)
+        printf 'token=%s gh %s\n' "${GH_TOKEN:-}" "$*" >> "$FAKE_GH_LOG"
+        if [ "${FAKE_GH_API_FAILURE:-0}" = 1 ]; then
+            echo 'fake api refused' >&2
+            exit 1
+        fi
+        exit 0
+        ;;
     label:create)
         exit 0
         ;;
@@ -255,21 +263,30 @@ assert_contains 'refusing target 4.2.8-1' "$TMP/downgrade.out"
 assert_not_contains 'pr create' "$TMP/downgrade.gh"
 assert_not_contains 'issue ' "$TMP/downgrade.gh"
 
-# Keepalive checks age before requiring BOT_TOKEN, so a fresh tree needs no
-# token and performs no push.
+# Keepalive re-enables the workflow with ACTIONS_TOKEN and never commits or
+# pushes: the master ruleset refuses direct pushes.
 keepalive="$TMP/keepalive"
 configure_sandbox "$keepalive" "$upstream" "$release_commit"
-(
-    cd "$keepalive"
-    GIT_AUTHOR_DATE="$(date -u)" GIT_COMMITTER_DATE="$(date -u)" \
-        "$REAL_GIT" -c user.name=test -c user.email=test@example.invalid \
-        commit --allow-empty -qm 'fresh test commit'
-)
+keepalive_head=$("$REAL_GIT" -C "$keepalive" rev-parse HEAD)
 run_watch "$keepalive" keepalive \
-    env PUSH=1 KEEPALIVE=1 scripts/upstream-watch.sh > "$TMP/keepalive.out"
-assert_contains 'keepalive: nothing to push' "$TMP/keepalive.out"
-assert_not_contains 'BOT_TOKEN is required' "$TMP/keepalive.out"
+    env PUSH=1 KEEPALIVE=1 GH_TOKEN=bot ACTIONS_TOKEN=actions GITHUB_REPOSITORY=owner/repo \
+    scripts/upstream-watch.sh > "$TMP/keepalive.out"
+assert_contains 'keepalive: workflow re-enabled' "$TMP/keepalive.out"
+assert_contains 'token=actions gh api --method PUT repos/owner/repo/actions/workflows/upstream-watch.yml/enable' \
+    "$TMP/keepalive.gh"
 assert_not_contains 'git push' "$TMP/keepalive.git"
+assert_not_contains 'git commit' "$TMP/keepalive.git"
+[ "$("$REAL_GIT" -C "$keepalive" rev-parse HEAD)" = "$keepalive_head" ]
+
+# A refused keepalive fails the run and reports the reason in an issue.
+if run_watch "$keepalive" keepalive-refused \
+    env PUSH=1 KEEPALIVE=1 GH_TOKEN=bot ACTIONS_TOKEN=actions GITHUB_REPOSITORY=owner/repo \
+    FAKE_GH_API_FAILURE=1 scripts/upstream-watch.sh > "$TMP/keepalive-refused.out" 2>&1; then
+    echo 'refused keepalive unexpectedly passed' >&2
+    exit 1
+fi
+assert_contains 'upstream-watch keepalive failed' "$TMP/keepalive-refused.gh"
+assert_contains 'fake api refused' "$TMP/keepalive-refused.gh"
 
 # Failure issue bodies retain the actual reason returned by the failed check.
 failure="$TMP/failure"

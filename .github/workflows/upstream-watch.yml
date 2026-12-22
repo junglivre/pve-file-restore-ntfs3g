@@ -24,6 +24,9 @@ permissions:
 jobs:
   watch:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write # re-enable this workflow in the keepalive step
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -52,6 +55,7 @@ jobs:
         if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
         env:
           GH_TOKEN: ${{ secrets.BOT_TOKEN }}
+          ACTIONS_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           PUSH: '1'
           KEEPALIVE: '1'

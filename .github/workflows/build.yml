@@ -37,7 +37,7 @@ jobs:
           if [ -z "$base" ]; then
             base="${{ github.event.before }}"
           fi
-          scripts/lib-lock.sh changes --base "$base" >>"$GITHUB_OUTPUT"
+          scripts/changed-components.sh --base "$base" >>"$GITHUB_OUTPUT"
 
   checks:
     runs-on: ubuntu-24.04

@@ -11,7 +11,7 @@ runner or MasterMind credential is used by this public repository.
 2. Set the Actions **`BOT_TOKEN` secret** to a fine-grained PAT or GitHub App
    token restricted to this repository, with `contents`, `pull-requests`, and
    `issues` write. The watcher uses it because a PR made with `GITHUB_TOKEN`
-   does not trigger CI or keep the scheduled workflow alive.
+   does not trigger CI.
 3. Enable auto-merge. Protect `master` with a ruleset that requires pull
    requests, disallows direct pushes, and requires the status check named
    `checks` (the `checks` job of `build.yml`; the pull request page shows it as
@@ -37,6 +37,11 @@ It updates an existing open issue with the same title instead of creating
 duplicates. If GitHub refuses auto-merge, it opens or updates an issue and
 leaves the PR for review.
 
+GitHub disables schedules in a public repository after 60 days without
+activity. The last step of each run re-enables the workflow through the API
+with the job's own `GITHUB_TOKEN` (`actions: write`), so it needs no commit on
+the protected `master`. If that call fails, the run fails and opens an issue.
+
 A `workflow_dispatch` run accepts:
 
 - `simulate_from`: comma-separated `component=upstream-version` pairs, for
@@ -49,8 +54,8 @@ revision because the plugin is embedded in that image.
 
 ### `build.yml` — pull requests and reusable calls
 
-Builds only affected components, writing each component to its own
-`dist/<component>/` directory with its own `SHA256SUMS`. The restore image is
+Builds only affected components (`scripts/changed-components.sh`), writing each
+component to its own `dist/<component>/` directory with its own `SHA256SUMS`. The restore image is
 also rebuilt whenever `dedup-plugin` changes. There is no ineffective cargo
 cache: the Rust build runs in its actual container work directory.
 
