@@ -80,39 +80,24 @@ open_issue() {
     fi
 }
 
+# GitHub disables schedules in a public repository after 60 days without
+# activity. Re-enabling the workflow restarts that countdown without a commit,
+# which the master ruleset would refuse. ACTIONS_TOKEN needs actions: write;
+# BOT_TOKEN (GH_TOKEN) only reports a failure.
 keepalive() {
-    local last now age_days push_output
-    last=$(git log -1 --format=%ct) || return 1
-    now=$(date +%s)
-    age_days=$(( (now - last) / 86400 ))
-    log "last commit is $age_days days old"
-    if [ "$age_days" -le 45 ]; then
-        log 'keepalive: nothing to push'
-        return 0
-    fi
-
-    [ "$PUSH" = 1 ] || {
-        echo 'keepalive requires PUSH=1 when a status commit is needed' >&2
+    local enable_output
+    [ -n "${ACTIONS_TOKEN:-}" ] || {
+        echo 'ACTIONS_TOKEN is required to keep the schedule alive' >&2
         return 1
     }
-    [ -n "${GH_TOKEN:-}" ] || {
-        echo 'BOT_TOKEN is required when keepalive has something to push' >&2
-        return 1
-    }
-    git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY:-origin}.git" || return 1
-    mkdir -p status || return 1
-    date -u +%Y-%m-%dT%H:%M:%SZ > status/last-check || return 1
-    git config user.name "github-actions[bot]" || return 1
-    git config user.email "41898282+github-actions[bot]@users.noreply.github.com" || return 1
-    git add status/last-check || return 1
-    git commit -m 'status: keep upstream-watch schedule alive' || return 1
-    if ! push_output=$(git push 2>&1); then
-        open_issue 'upstream-watch keepalive push refused' \
-            "$(printf 'The keepalive push was refused. Reason:\n\n%s' "$push_output")" || return 1
-        printf '%s\n' "$push_output" >&2
+    if ! enable_output=$(GH_TOKEN="$ACTIONS_TOKEN" gh api --method PUT \
+        "repos/${GITHUB_REPOSITORY:?}/actions/workflows/upstream-watch.yml/enable" 2>&1); then
+        open_issue 'upstream-watch keepalive failed' \
+            "$(printf 'The workflow could not be re-enabled. Reason:\n\n%s' "$enable_output")" || return 1
+        printf '%s\n' "$enable_output" >&2
         return 1
     fi
-    log 'keepalive: status pushed'
+    log 'keepalive: workflow re-enabled'
 }
 
 latest_repo_version() {

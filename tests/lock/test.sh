@@ -56,4 +56,19 @@ else
 fi
 grep -qF 'upstream.lock verification passed' "$TMP/bumped.out"
 
+# Only the component whose lock line changed is built; its neighbours appear
+# in a default diff as context lines and must not count.
+cp "$ROOT/upstream.lock" "$SANDBOX/upstream.lock"
+git -C "$SANDBOX" checkout -q -- .
+sed -E -i '/^meta[[:space:]]/s/[0-9]+\.[0-9]+\.[0-9]+/99.0.0/' "$SANDBOX/upstream.lock"
+git -C "$SANDBOX" commit -qam 'change only the meta line'
+"$SANDBOX/scripts/changed-components.sh" --base HEAD~1 > "$TMP/meta-changes.out" 2>/dev/null
+for expected in file-restore=false restore-image=false dedup-plugin=false meta=true; do
+    grep -qxF "$expected" "$TMP/meta-changes.out" || {
+        echo "expected $expected for a meta-only lock change" >&2
+        cat "$TMP/meta-changes.out" >&2
+        exit 1
+    }
+done
+
 echo 'lock tests passed'
