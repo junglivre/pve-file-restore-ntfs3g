@@ -17,6 +17,14 @@ Project-wide changes that ship with the component releases below:
 - The repository's own code is AGPL-3.0; the upstream `ntfs-3g` code is
   GPL-2.0 and `ntfs-3g-dedup-plugin` remains GPL-2.0-only.
 
+## restore-image/1.1.0+ntfs3g1
+
+- Upstream bump; selected patch set: patches/next/proxmox-backup-restore-image-ntfs3g.patch. Previous package version: `1.0.0+ntfs3g11`; upstream commit: `029559ce22feb86afe8e6d5c4767ad5e95b120a5`.
+
+## file-restore/4.2.16-2+ntfs3g1
+
+- Upstream bump; selected patch set: patches/proxmox-backup-ntfs3g-fallback.patch. Previous package version: `4.2.8-1+ntfs3g9`; upstream commit: `317a12f5f4e1d57dfeaffcc036442f3e84e82b53`.
+
 ## file-restore/4.2.8-1+ntfs3g9
 
 - Rebuilt on the exact upstream `proxmox-backup` 4.2.8-1 commit (`78f77d5`).

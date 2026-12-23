@@ -318,7 +318,11 @@ section = (
     f'- {description} Previous package version: `{previous}`; '
     f'upstream commit: `{commit}`.\n\n'
 )
-path.write_text(text.replace(marker, marker + '\n' + section, 1), encoding='utf-8')
+# Insert after the Unreleased notes, before the first component section, so
+# those notes do not end up inside this component's release notes.
+position = text.find('\n## ', text.index(marker) + len(marker))
+position = len(text) if position == -1 else position + 1
+path.write_text(text[:position] + section + text[position:], encoding='utf-8')
 PY
 }
 
