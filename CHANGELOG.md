@@ -6,6 +6,16 @@ and asset contract.
 
 ## Unreleased
 
+## restore-image/1.1.0+ntfs3g1
+
+- Upstream bump; selected patch set: patches/next/proxmox-backup-restore-image-ntfs3g.patch. Previous package version: `1.0.0+ntfs3g11`; upstream commit: `029559ce22feb86afe8e6d5c4767ad5e95b120a5`.
+
+
+## file-restore/4.2.16-2+ntfs3g1
+
+- Upstream bump; selected patch set: patches/proxmox-backup-ntfs3g-fallback.patch. Previous package version: `4.2.8-1+ntfs3g9`; upstream commit: `317a12f5f4e1d57dfeaffcc036442f3e84e82b53`.
+
+
 Project-wide changes that ship with the component releases below:
 
 - Component builds write one package and one `SHA256SUMS` to each
